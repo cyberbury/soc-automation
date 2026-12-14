@@ -1,0 +1,30 @@
+// Hunt: Entra ID privileged directory roles assigned in the last 7 days, with who
+//       assigned them and from where.
+// Data: AuditLogs (Entra ID)
+// MITRE: T1098.003 Account Manipulation: Additional Cloud Roles
+//
+// Attackers who compromise an admin often grant a role to an account they control.
+// Review every row: role changes should map to a change ticket.
+let lookback = 7d;
+let privilegedRoles = dynamic(["Global Administrator", "Privileged Role Administrator",
+    "Security Administrator", "Exchange Administrator", "Application Administrator",
+    "Cloud Application Administrator", "User Administrator", "Privileged Authentication Administrator"]);
+AuditLogs
+| where TimeGenerated > ago(lookback)
+| where OperationName in ("Add member to role", "Add eligible member to role",
+    "Add member to role completed (PIM activation)")
+| where Result == "success"
+| mv-expand TargetResource = TargetResources
+| mv-expand ModifiedProperty = TargetResource.modifiedProperties
+| where tostring(ModifiedProperty.displayName) == "Role.DisplayName"
+| extend RoleName = trim(@"""", tostring(ModifiedProperty.newValue))
+| where RoleName in (privilegedRoles)
+| extend
+    TargetUser = tostring(TargetResource.userPrincipalName),
+    InitiatedByUser = tostring(InitiatedBy.user.userPrincipalName),
+    InitiatedByApp = tostring(InitiatedBy.app.displayName),
+    InitiatedFromIP = tostring(InitiatedBy.user.ipAddress)
+| where isnotempty(TargetUser)
+| project TimeGenerated, OperationName, RoleName, TargetUser, InitiatedByUser,
+    InitiatedByApp, InitiatedFromIP, CorrelationId
+| order by TimeGenerated desc

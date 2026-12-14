@@ -1,0 +1,44 @@
+{
+  "incidentId": "INC-2026-1042",
+  "title": "MFA fatigue against laura.gomez@contoso.com (7 MFA failures)",
+  "severity": "High",
+  "status": "New",
+  "createdTime": "2026-12-10T08:25:00Z",
+  "alerts": [
+    {
+      "ruleName": "MFA fatigue - repeated MFA failures followed by a successful sign-in",
+      "time": "2026-12-10T08:25:00Z",
+      "severity": "High",
+      "entities": {
+        "accounts": [
+          "laura.gomez@contoso.com"
+        ],
+        "ips": [
+          "185.220.101.47"
+        ]
+      },
+      "details": {
+        "MfaFailures": 7,
+        "SuccessAfterFailures": true
+      }
+    },
+    {
+      "ruleName": "Suspicious inbox rule that forwards, deletes or hides mail",
+      "time": "2026-12-10T08:40:00Z",
+      "severity": "High",
+      "entities": {
+        "accounts": [
+          "laura.gomez@contoso.com"
+        ],
+        "ips": [
+          "185.220.101.47"
+        ]
+      },
+      "details": {
+        "RiskScore": 4,
+        "ForwardsMail": true,
+        "MovesToHiddenFolder": true
+      }
+    }
+  ]
+}

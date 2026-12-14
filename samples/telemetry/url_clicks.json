@@ -1,0 +1,10 @@
+[
+  {
+    "TimeGenerated": "2026-12-09T15:07:48Z",
+    "AccountUpn": "laura.gomez@contoso.com",
+    "Url": "https://secure-docs-share.com/view/88213?u=lgomez",
+    "ActionType": "ClickAllowed",
+    "IPAddress": "83.45.12.10",
+    "Workload": "Email"
+  }
+]

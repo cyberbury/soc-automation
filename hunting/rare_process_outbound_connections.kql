@@ -1,0 +1,29 @@
+// Hunt: processes that make outbound connections to public IPs and are rare across
+//       the estate (seen on few devices in the last 7 days).
+// Data: DeviceNetworkEvents (Microsoft Defender XDR / Sentinel)
+// MITRE: T1071 Application Layer Protocol, T1105 Ingress Tool Transfer
+//
+// Rare + talking to the internet is a cheap way to surface implants, renamed tools and
+// shadow IT. Expect to build an allowlist for your estate after the first runs.
+let lookback = 7d;
+let maxDevices = 3;
+let rareProcesses = DeviceNetworkEvents
+    | where TimeGenerated > ago(lookback)
+    | where RemoteIPType == "Public"
+    | where isnotempty(InitiatingProcessSHA256)
+    | summarize DeviceCount = dcount(DeviceId) by InitiatingProcessSHA256
+    | where DeviceCount <= maxDevices;
+DeviceNetworkEvents
+| where TimeGenerated > ago(lookback)
+| where RemoteIPType == "Public"
+| join kind=inner rareProcesses on InitiatingProcessSHA256
+| summarize
+    Connections = count(),
+    RemoteIPs = make_set(RemoteIP, 20),
+    RemoteUrls = make_set(RemoteUrl, 20),
+    Ports = make_set(RemotePort, 10),
+    Devices = make_set(DeviceName, 5),
+    FirstSeen = min(TimeGenerated),
+    LastSeen = max(TimeGenerated)
+    by InitiatingProcessFileName, InitiatingProcessFolderPath, InitiatingProcessSHA256, DeviceCount
+| order by DeviceCount asc, Connections desc

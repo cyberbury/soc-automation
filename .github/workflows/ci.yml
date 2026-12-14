@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install
+        run: pip install -e ".[dev]" azure-functions
+      - name: Lint
+        run: ruff check .
+      - name: Validate detection rules
+        run: python tools/detections.py validate
+      - name: Check MITRE coverage doc is up to date
+        run: |
+          python tools/detections.py coverage --write
+          git diff --exit-code docs/mitre-coverage.md
+      - name: Tests
+        run: pytest -q
+      - name: Offline triage demo
+        run: soc-triage INC-2026-1042 --replay samples/replays/INC-2026-1042.json > /dev/null

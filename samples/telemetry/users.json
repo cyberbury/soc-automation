@@ -1,0 +1,36 @@
+{
+  "laura.gomez@contoso.com": {
+    "displayName": "Laura Gómez",
+    "jobTitle": "Accounts Payable Specialist",
+    "department": "Finance",
+    "manager": "ana.morales@contoso.com",
+    "usualCountries": [
+      "ES"
+    ],
+    "devices": [
+      "LAPTOP-FIN-07"
+    ],
+    "mfaMethods": [
+      "Microsoft Authenticator (push)"
+    ],
+    "privilegedRoles": [],
+    "notes": "Can update supplier bank details in the ERP after manager approval."
+  },
+  "carlos.ruiz@contoso.com": {
+    "displayName": "Carlos Ruiz",
+    "jobTitle": "Financial Analyst",
+    "department": "Finance",
+    "manager": "ana.morales@contoso.com",
+    "usualCountries": [
+      "ES"
+    ],
+    "devices": [
+      "LAPTOP-FIN-03"
+    ],
+    "mfaMethods": [
+      "Microsoft Authenticator (number matching)"
+    ],
+    "privilegedRoles": [],
+    "notes": ""
+  }
+}

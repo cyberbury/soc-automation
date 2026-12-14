@@ -1,0 +1,34 @@
+[
+  {
+    "TimeGenerated": "2026-12-09T15:07:50Z",
+    "DeviceName": "LAPTOP-FIN-07",
+    "AccountName": "lgomez",
+    "InitiatingProcessFileName": "outlook.exe",
+    "FileName": "msedge.exe",
+    "ProcessCommandLine": "\"msedge.exe\" --single-argument https://secure-docs-share.com/view/88213?u=lgomez"
+  },
+  {
+    "TimeGenerated": "2026-12-10T07:56:00Z",
+    "DeviceName": "LAPTOP-FIN-07",
+    "AccountName": "lgomez",
+    "InitiatingProcessFileName": "explorer.exe",
+    "FileName": "outlook.exe",
+    "ProcessCommandLine": "\"OUTLOOK.EXE\""
+  },
+  {
+    "TimeGenerated": "2026-12-10T07:57:00Z",
+    "DeviceName": "LAPTOP-FIN-07",
+    "AccountName": "lgomez",
+    "InitiatingProcessFileName": "explorer.exe",
+    "FileName": "ms-teams.exe",
+    "ProcessCommandLine": "\"ms-teams.exe\""
+  },
+  {
+    "TimeGenerated": "2026-12-10T08:05:00Z",
+    "DeviceName": "LAPTOP-FIN-07",
+    "AccountName": "lgomez",
+    "InitiatingProcessFileName": "explorer.exe",
+    "FileName": "EXCEL.EXE",
+    "ProcessCommandLine": "\"EXCEL.EXE\" \"C:\\Users\\lgomez\\OneDrive - Contoso\\Pagos\\previsión_diciembre.xlsx\""
+  }
+]

@@ -1,0 +1,52 @@
+id: ed06a384-02aa-496b-ba66-1b0ea35ec9e0
+name: MFA fatigue - repeated MFA failures followed by a successful sign-in
+description: |
+  Detects a user who receives many failed or denied MFA challenges (ResultType 500121)
+  in a short window. If the same user then signs in successfully after the first
+  failure, the alert is raised to High: the attacker may already have the password and
+  the user may have approved a push to make the prompts stop.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: AzureActiveDirectory
+    dataTypes:
+      - SigninLogs
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - CredentialAccess
+  - InitialAccess
+relevantTechniques:
+  - T1621
+  - T1078.004
+query: |
+  let lookback = 1h;
+  let mfaFailureThreshold = 5;
+  SigninLogs
+  | where TimeGenerated > ago(lookback)
+  | where ResultType in ("500121", "0")
+  | summarize
+      MfaFailures = countif(ResultType == "500121"),
+      FirstFailure = minif(TimeGenerated, ResultType == "500121"),
+      LastFailure = maxif(TimeGenerated, ResultType == "500121"),
+      LastSuccess = maxif(TimeGenerated, ResultType == "0"),
+      FailureIPs = make_set_if(IPAddress, ResultType == "500121", 10),
+      SuccessIPs = make_set_if(IPAddress, ResultType == "0", 10),
+      FailureDetails = make_set_if(tostring(Status.additionalDetails), ResultType == "500121", 5)
+      by UserPrincipalName
+  | where MfaFailures >= mfaFailureThreshold
+  | extend SuccessAfterFailures = isnotnull(LastSuccess) and LastSuccess > FirstFailure
+  | extend Severity = iff(SuccessAfterFailures, "High", "Medium")
+  | project UserPrincipalName, MfaFailures, FirstFailure, LastFailure, SuccessAfterFailures,
+      LastSuccess, FailureIPs, SuccessIPs, FailureDetails, Severity
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: UserPrincipalName
+alertDetailsOverride:
+  alertDisplayNameFormat: MFA fatigue against {{UserPrincipalName}} ({{MfaFailures}} MFA failures)
+  alertSeverityColumnName: Severity
+version: 1.0.0
+kind: Scheduled

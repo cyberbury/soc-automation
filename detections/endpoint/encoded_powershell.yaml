@@ -1,0 +1,62 @@
+id: 2cb938b6-9c7a-4744-8469-b12876801ca5
+name: Encoded PowerShell command with download or execution primitives
+description: |
+  Detects PowerShell launched with an encoded command (-enc / -EncodedCommand and its
+  abbreviations), decodes the UTF-16LE payload inside the query and scores it for
+  download cradles, in-memory execution and AMSI tampering. Encoding alone is Medium;
+  a decoded payload with risky primitives is High. The decoded command is projected so
+  the analyst does not have to decode it by hand.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - DeviceProcessEvents
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Execution
+  - DefenseEvasion
+relevantTechniques:
+  - T1059.001
+  - T1027.010
+query: |
+  let lookback = 1h;
+  // Tune: parents that legitimately run encoded PowerShell in your estate (e.g. SCCM)
+  let allowedParents = dynamic(["ccmexec.exe"]);
+  let riskyPrimitives = dynamic(["DownloadString", "DownloadFile", "Net.WebClient",
+      "Invoke-WebRequest", "iwr", "Start-BitsTransfer", "IEX", "Invoke-Expression",
+      "FromBase64String", "Reflection.Assembly", "AmsiUtils", "VirtualAlloc", "-nop", "hidden"]);
+  DeviceProcessEvents
+  | where TimeGenerated > ago(lookback)
+  | where FileName in~ ("powershell.exe", "pwsh.exe", "powershell_ise.exe")
+  | where InitiatingProcessFileName !in~ (allowedParents)
+  | extend EncodedPayload = extract(@"(?i)\s[-/]e[ncodema]*\s+([A-Za-z0-9+/=]{20,})", 1, ProcessCommandLine)
+  | where isnotempty(EncodedPayload)
+  // PowerShell encodes as UTF-16LE: decode, then strip the null bytes
+  | extend DecodedCommand = replace_regex(base64_decode_tostring(EncodedPayload), @"\x00", "")
+  | extend RiskyPrimitive = DecodedCommand has_any (riskyPrimitives)
+  | extend Severity = iff(RiskyPrimitive, "High", "Medium")
+  | project TimeGenerated, DeviceName, AccountDomain, AccountName, InitiatingProcessFileName,
+      InitiatingProcessCommandLine, ProcessCommandLine, DecodedCommand, RiskyPrimitive, SHA256, Severity
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: HostName
+        columnName: DeviceName
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: AccountName
+      - identifier: NTDomain
+        columnName: AccountDomain
+  - entityType: Process
+    fieldMappings:
+      - identifier: CommandLine
+        columnName: ProcessCommandLine
+alertDetailsOverride:
+  alertDisplayNameFormat: Encoded PowerShell on {{DeviceName}} by {{AccountName}}
+  alertSeverityColumnName: Severity
+version: 1.0.0
+kind: Scheduled

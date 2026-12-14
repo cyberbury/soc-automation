@@ -1,0 +1,49 @@
+id: 64538775-5d7e-4f8f-823d-ff81ebfa2ae1
+name: AWS root account used for console or API activity
+description: |
+  Detects activity performed by the AWS root user. AWS recommends locking the root user
+  away and using it only for a handful of account-level tasks, so any interactive use
+  deserves a look. A console login without MFA raises the alert to High.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: AWS
+    dataTypes:
+      - AWSCloudTrail
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - InitialAccess
+  - PrivilegeEscalation
+relevantTechniques:
+  - T1078.004
+query: |
+  let lookback = 1h;
+  AWSCloudTrail
+  | where TimeGenerated > ago(lookback)
+  | where UserIdentityType == "Root"
+  | where EventTypeName != "AwsServiceEvent"
+  | extend MFAUsed = tostring(parse_json(AdditionalEventData).MFAUsed)
+  | extend ConsoleLoginWithoutMfa = EventName == "ConsoleLogin" and MFAUsed != "Yes"
+  | summarize
+      Events = count(),
+      EventNames = make_set(EventName, 25),
+      ConsoleLoginWithoutMfa = max(toint(ConsoleLoginWithoutMfa)),
+      UserAgents = make_set(UserAgent, 5),
+      FirstSeen = min(TimeGenerated),
+      LastSeen = max(TimeGenerated)
+      by RecipientAccountId, SourceIpAddress
+  | extend Severity = iff(ConsoleLoginWithoutMfa == 1, "High", "Medium")
+  | project FirstSeen, LastSeen, RecipientAccountId, SourceIpAddress, Events, EventNames,
+      ConsoleLoginWithoutMfa, UserAgents, Severity
+entityMappings:
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: SourceIpAddress
+alertDetailsOverride:
+  alertDisplayNameFormat: AWS root account activity in {{RecipientAccountId}} from {{SourceIpAddress}}
+  alertSeverityColumnName: Severity
+version: 1.0.0
+kind: Scheduled

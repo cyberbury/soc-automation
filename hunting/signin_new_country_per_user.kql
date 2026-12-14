@@ -1,0 +1,28 @@
+// Hunt: successful sign-ins from a country the user has not signed in from
+//       during the previous 14 days.
+// Data: SigninLogs (Microsoft Sentinel / Entra ID)
+// MITRE: T1078.004 Valid Accounts: Cloud Accounts
+//
+// Why a hunt and not a rule: travel, VPNs and mobile roaming make this noisy on its
+// own. It works best as a pivot during an investigation, or combined with a risky
+// signal (MFA fatigue, new device, inbox rule) in a correlation rule.
+let baselineStart = ago(15d);
+let huntStart = ago(1d);
+let baseline = SigninLogs
+    | where TimeGenerated between (baselineStart .. huntStart)
+    | where ResultType == "0"
+    | summarize KnownCountries = make_set(Location, 50) by UserPrincipalName;
+SigninLogs
+| where TimeGenerated > huntStart
+| where ResultType == "0"
+| where isnotempty(Location)
+| join kind=inner baseline on UserPrincipalName
+| where not(set_has_element(KnownCountries, Location))
+| summarize
+    FirstSeen = min(TimeGenerated),
+    SignIns = count(),
+    IPs = make_set(IPAddress, 10),
+    Apps = make_set(AppDisplayName, 10),
+    KnownCountries = take_any(KnownCountries)
+    by UserPrincipalName, NewCountry = Location
+| order by FirstSeen desc

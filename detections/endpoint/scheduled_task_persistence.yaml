@@ -1,0 +1,61 @@
+id: b3505e2e-0d57-4717-be46-63f4bb471e7b
+name: Scheduled task created from a suspicious parent or pointing to a user-writable path
+description: |
+  Detects schtasks.exe /create when the task is created by an Office application or a
+  script host, runs a LOLBin, or runs a binary from a user-writable folder (AppData,
+  Temp, Users\Public, ProgramData). Each signal adds to a score, and only combinations
+  of at least two signals alert, which keeps software installers out of the queue.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - DeviceProcessEvents
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Persistence
+  - Execution
+relevantTechniques:
+  - T1053.005
+query: |
+  let lookback = 1h;
+  let suspiciousParents = dynamic(["winword.exe", "excel.exe", "powerpnt.exe", "outlook.exe",
+      "mshta.exe", "wscript.exe", "cscript.exe", "rundll32.exe", "regsvr32.exe"]);
+  let lolbins = dynamic(["powershell", "pwsh", "mshta", "rundll32", "regsvr32", "wscript",
+      "cscript", "certutil", "bitsadmin"]);
+  DeviceProcessEvents
+  | where TimeGenerated > ago(lookback)
+  | where FileName =~ "schtasks.exe" and ProcessCommandLine has "create"
+  | extend TaskAction = extract(@"(?i)/tr\s+(""[^""]+""|'[^']+'|\S+)", 1, ProcessCommandLine)
+  | extend TaskName = extract(@"(?i)/tn\s+(""[^""]+""|'[^']+'|\S+)", 1, ProcessCommandLine)
+  | extend SuspiciousParent = InitiatingProcessFileName in~ (suspiciousParents)
+  | extend UserWritablePath = TaskAction matches regex @"(?i)\\(AppData|Temp|Users\\Public|ProgramData)\\"
+  | extend LolbinInAction = TaskAction has_any (lolbins)
+  | extend Score = 2 * toint(SuspiciousParent) + toint(UserWritablePath) + toint(LolbinInAction)
+  | where Score >= 2
+  | extend Severity = iff(SuspiciousParent, "High", "Medium")
+  | project TimeGenerated, DeviceName, AccountDomain, AccountName, TaskName, TaskAction,
+      InitiatingProcessFileName, SuspiciousParent, UserWritablePath, LolbinInAction, Score,
+      ProcessCommandLine, Severity
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: HostName
+        columnName: DeviceName
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: AccountName
+      - identifier: NTDomain
+        columnName: AccountDomain
+  - entityType: Process
+    fieldMappings:
+      - identifier: CommandLine
+        columnName: ProcessCommandLine
+alertDetailsOverride:
+  alertDisplayNameFormat: Suspicious scheduled task {{TaskName}} on {{DeviceName}}
+  alertSeverityColumnName: Severity
+version: 1.0.0
+kind: Scheduled

@@ -1,0 +1,65 @@
+[
+  {
+    "TimeGenerated": "2026-12-10T08:34:12Z",
+    "UserId": "laura.gomez@contoso.com",
+    "Operation": "New-InboxRule",
+    "ClientIP": "185.220.101.47:48211",
+    "OfficeWorkload": "Exchange",
+    "Parameters": [
+      {
+        "Name": "Name",
+        "Value": "."
+      },
+      {
+        "Name": "SubjectOrBodyContainsWords",
+        "Value": "factura;invoice;pago;transferencia;IBAN"
+      },
+      {
+        "Name": "ForwardTo",
+        "Value": "facturacion.contoso@outlook-mailbox.net"
+      },
+      {
+        "Name": "MoveToFolder",
+        "Value": "RSS Feeds"
+      },
+      {
+        "Name": "StopProcessingRules",
+        "Value": "True"
+      }
+    ]
+  },
+  {
+    "TimeGenerated": "2026-12-10T08:41:03Z",
+    "UserId": "laura.gomez@contoso.com",
+    "Operation": "MailItemsAccessed",
+    "ClientIP": "185.220.101.47",
+    "OfficeWorkload": "Exchange",
+    "ItemCount": 312,
+    "Folders": [
+      "Inbox",
+      "Inbox/Proveedores",
+      "Sent Items"
+    ]
+  },
+  {
+    "TimeGenerated": "2026-12-08T10:15:00Z",
+    "UserId": "carlos.ruiz@contoso.com",
+    "Operation": "New-InboxRule",
+    "ClientIP": "83.45.12.11:51022",
+    "OfficeWorkload": "Exchange",
+    "Parameters": [
+      {
+        "Name": "Name",
+        "Value": "Newsletters"
+      },
+      {
+        "Name": "From",
+        "Value": "news@industry-weekly.example"
+      },
+      {
+        "Name": "MoveToFolder",
+        "Value": "Newsletters"
+      }
+    ]
+  }
+]

@@ -1,0 +1,62 @@
+id: 150b7789-d8cf-48a5-9932-39a3e36ea970
+name: LSASS memory dump via comsvcs.dll, ProcDump or Mimikatz-style command line
+description: |
+  Detects common command-line ways of dumping LSASS memory to steal credentials:
+  rundll32 calling the MiniDump export of comsvcs.dll, ProcDump (including renamed
+  copies, matched by original file name) targeting lsass, and Mimikatz-style
+  arguments. Legitimate LSASS dumps outside a supervised troubleshooting session are
+  rare, so the rule is High.
+severity: High
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - DeviceProcessEvents
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - CredentialAccess
+relevantTechniques:
+  - T1003.001
+query: |
+  let lookback = 1h;
+  DeviceProcessEvents
+  | where TimeGenerated > ago(lookback)
+  | extend Technique = case(
+      FileName =~ "rundll32.exe" and ProcessCommandLine has "comsvcs"
+          and (ProcessCommandLine has "MiniDump" or ProcessCommandLine contains "#24"),
+          "comsvcs.dll MiniDump",
+      (FileName in~ ("procdump.exe", "procdump64.exe")
+          or ProcessVersionInfoOriginalFileName in~ ("procdump", "procdump.exe", "procdump64.exe"))
+          and ProcessCommandLine has "lsass",
+          "ProcDump against lsass",
+      ProcessCommandLine has_any ("sekurlsa", "lsadump"),
+          "Mimikatz-style arguments",
+      "")
+  | where isnotempty(Technique)
+  | extend HashAlgorithm = "SHA256"
+  | project TimeGenerated, DeviceName, AccountDomain, AccountName, Technique, FileName,
+      ProcessVersionInfoOriginalFileName, ProcessCommandLine, InitiatingProcessFileName,
+      InitiatingProcessCommandLine, SHA256, HashAlgorithm
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: HostName
+        columnName: DeviceName
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: AccountName
+      - identifier: NTDomain
+        columnName: AccountDomain
+  - entityType: FileHash
+    fieldMappings:
+      - identifier: Algorithm
+        columnName: HashAlgorithm
+      - identifier: Value
+        columnName: SHA256
+alertDetailsOverride:
+  alertDisplayNameFormat: LSASS dump ({{Technique}}) on {{DeviceName}}
+version: 1.0.0
+kind: Scheduled
